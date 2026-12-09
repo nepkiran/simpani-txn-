@@ -1,0 +1,12 @@
+create table public.admins (user_id uuid primary key references auth.users(id));
+create table public.campaign (id integer primary key check(id=1),title text not null,event_date text not null,location text not null,purpose text not null,spending text not null,target numeric(14,2) not null default 0 check(target>=0));
+create table public.transactions (id bigint generated always as identity primary key,kind text not null check(kind in ('income','expense')),name text not null,title text not null,category text not null,date date not null,amount numeric(14,2) not null check(amount>0),created_at timestamptz not null default now());
+alter table public.admins enable row level security;
+alter table public.campaign enable row level security;
+alter table public.transactions enable row level security;
+create policy "Read own admin membership" on public.admins for select to authenticated using(user_id=auth.uid());
+create policy "Public campaign" on public.campaign for select to anon,authenticated using(true);
+create policy "Public ledger" on public.transactions for select to anon,authenticated using(true);
+create policy "Admin campaign update" on public.campaign for update to authenticated using(exists(select 1 from public.admins where user_id=auth.uid())) with check(exists(select 1 from public.admins where user_id=auth.uid()));
+create policy "Admin transaction insert" on public.transactions for insert to authenticated with check(exists(select 1 from public.admins where user_id=auth.uid()));
+insert into public.campaign values(1,'सलिन स्मृति खुला वडा स्तरीय भलिबल प्रतियोगिता २०८३','२०८३ पुष २५ गते','खोटाङ, नेपाल','स्थानीय खेलकुद विकास तथा प्रतियोगिता सञ्चालनका लागि सहयोग संकलन।','पुरस्कार, खेल सामग्री तथा कार्यक्रम व्यवस्थापन (सम्पादन गर्न सकिने प्रस्तावित विवरण)।',0);
